@@ -294,7 +294,7 @@
 
     <div class="today-card">
       <div class="today-head">
-        <h2 id="trayTitle">오늘 차릴 밥상</h2>
+        <h2 id="trayTitle">오늘 먹을 식단</h2>
         <span class="date" id="trayDate">—</span>
       </div>
       <div class="tray" id="tray"></div>
@@ -320,6 +320,7 @@
         <button class="btn small" id="importBtn">내용 넣기(복원)</button>
         <button class="btn small" id="chgCook">조리사 비밀번호 바꾸기</button>
         <button class="btn small" id="chgAdmin">관리자 비밀번호 바꾸기</button>
+        <button class="btn small" id="cloudTestBtn">서버 연결 시험</button>
       </div>
     </div>
   </div>
@@ -440,7 +441,7 @@ var CONFIG = {
   pinAdmin: '07c4b46160c71a2135063b4c47638ce816fc99968dbce0e52faec985bbbb27fd', /* 0901 */
 
   /* 여러 사람이 같은 내용을 보려면 Supabase 정보를 넣으세요. 비우면 이 기기에만 저장됩니다. */
-  cloud: { url:'https://abcdefghijk.supabase.co', key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2bXB0aGZvcmdzYXNmZWJncWlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcwNzk0NDUsImV4cCI6MjEwMjY1NTQ0NX0.YKody4rGLoHLeLaarKn8zS_6uUxaah2dmzi-xZYnkCg', table:'siktan' }
+  cloud: { url:'', key:'', table:'siktan' }
 };
 /* ══════════════════════════════════════════════════ */
 
@@ -492,23 +493,39 @@ async function rawSet(key,str){
   if(driver==='claude'){ const r=await window.storage.set(key,str,true); if(!r) throw new Error('fail'); return; }
   if(driver==='local'){ localStorage.setItem(key,str); return; }
 }
+let lastCloudErr='';
+function cloudHeaders(extra){
+  const c=CONFIG.cloud, h={apikey:c.key};
+  if(String(c.key).indexOf('eyJ')===0) h.Authorization='Bearer '+c.key;
+  if(extra) for(const k in extra) h[k]=extra[k];
+  return h;
+}
 async function cloudGet(key){
   if(!cloudOn) return null;
   const c=CONFIG.cloud;
-  const r=await fetch(c.url+'/rest/v1/'+c.table+'?k=eq.'+encodeURIComponent(key)+'&select=v',
-    {headers:{apikey:c.key,Authorization:'Bearer '+c.key}});
-  if(!r.ok) throw new Error('cloud read '+r.status);
+  const r=await fetch(c.url.replace(/\/+$/,'')+'/rest/v1/'+c.table+'?k=eq.'+encodeURIComponent(key)+'&select=v',
+    {headers:cloudHeaders()});
+  if(!r.ok){ lastCloudErr='읽기 '+r.status+' '+(await r.text()).slice(0,140); throw new Error(lastCloudErr); }
   const j=await r.json();
   return (j&&j[0])?JSON.stringify(j[0].v):null;
 }
 async function cloudSet(key,str){
   if(!cloudOn) return;
   const c=CONFIG.cloud;
-  const r=await fetch(c.url+'/rest/v1/'+c.table,
-    {method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json',
-      Prefer:'resolution=merge-duplicates,return=minimal'},
+  const r=await fetch(c.url.replace(/\/+$/,'')+'/rest/v1/'+c.table,
+    {method:'POST',headers:cloudHeaders({'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}),
      body:JSON.stringify({k:key,v:JSON.parse(str),updated_at:new Date().toISOString()})});
-  if(!r.ok) throw new Error('cloud write '+r.status);
+  if(!r.ok){ lastCloudErr='쓰기 '+r.status+' '+(await r.text()).slice(0,140); throw new Error(lastCloudErr); }
+  lastCloudErr='';
+}
+async function cloudTest(){
+  if(!cloudOn){ alert('CONFIG.cloud 에 주소와 키가 비어 있습니다.'); return; }
+  let msg='● 서버 주소: '+CONFIG.cloud.url+'\n● 키 앞자리: '+String(CONFIG.cloud.key).slice(0,18)+'…\n\n';
+  try{ await cloudGet('haneok_test'); msg+='읽기 성공 ✅\n'; }
+  catch(e){ msg+='읽기 실패 ❌ '+e.message+'\n'; }
+  try{ await cloudSet('haneok_test',JSON.stringify({t:Date.now()})); msg+='쓰기 성공 ✅'; }
+  catch(e){ msg+='쓰기 실패 ❌ '+e.message; }
+  alert(msg);
 }
 async function sget(key){
   let str=null;
@@ -657,7 +674,7 @@ function renderStrip(){
 }
 function renderTray(){
   const d=parseYmd(selDate), v=dayOf(selDate);
-  document.getElementById('trayTitle').textContent=(selDate===ymd(TODAY))?'오늘 차릴 밥상':DOW[d.getDay()]+'요일 밥상';
+  document.getElementById('trayTitle').textContent=(selDate===ymd(TODAY))?'오늘 먹을 식단':DOW[d.getDay()]+'요일 식단';
   document.getElementById('trayDate').textContent=kDate(d);
   document.getElementById('tray').innerHTML=SLOTS.map(s=>{
     const val=v[s.k], ph=can.edit?'＋ 고르기':'—';
@@ -838,6 +855,7 @@ document.addEventListener('click',async(e)=>{
   if(t.id==='pinLogout'){ applyRole('view'); close('pinBg'); toast('보기 전용으로 돌아왔어요'); return; }
   if(t.id==='chgCook'){ openPin('cook'); return; }
   if(t.id==='chgAdmin'){ openPin('admin'); return; }
+  if(t.id==='cloudTestBtn'){ cloudTest(); return; }
 
   if(t.classList.contains('tab')){
     document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));
