@@ -32,8 +32,8 @@
 
   header.top{background:var(--ink); color:#F2F5F0; padding:14px 0 12px}
   .headrow{display:flex; align-items:center; gap:10px; justify-content:space-between}
-  .brand{font-family:var(--myeongjo); font-size:23px; letter-spacing:.02em; margin:0; white-space:nowrap}
-  .brand span{color:var(--gardenia)}
+  .hlogo{display:block; height:26px; width:auto; margin-bottom:7px}
+  .brand{font-family:var(--myeongjo); font-size:20px; letter-spacing:.14em; margin:0; white-space:nowrap; color:var(--gardenia)}
   .today-line{margin:3px 0 0; color:#B9C4BD; font-size:14px}
   .headtools{display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end}
   .savepill{display:flex; align-items:center; gap:7px; background:#2C3832; color:#CFE0D8; border-radius:24px;
@@ -201,7 +201,8 @@
     header.top, nav.tabs, section.page, #toast, .noprint{display:none !important}
     .printsheet{display:block}
     .p-head{text-align:center; margin-bottom:9mm}
-    .p-head h1{font-family:var(--myeongjo); font-size:30pt; margin:0; letter-spacing:.1em}
+    .p-logo{display:block; height:13mm; width:auto; margin:0 auto 5mm}
+    .p-head h1{font-family:var(--myeongjo); font-size:28pt; margin:0; letter-spacing:.1em}
     .p-head .sub{font-size:12pt; color:#444; margin-top:3mm; letter-spacing:.2em}
     .p-grid{display:grid; grid-template-columns:repeat(7,1fr); border:2.5pt solid #000; border-right:0}
     .p-col{border-right:2.5pt solid #000; display:flex; flex-direction:column}
@@ -257,7 +258,8 @@
 <header class="top">
   <div class="wrap headrow">
     <div>
-      <h1 class="brand">더한옥헤리티지 <span>직원식당</span></h1>
+      <img class="hlogo" id="hLogo" alt="THE HANOK HERITAGE">
+      <h1 class="brand">직원식당</h1>
       <p class="today-line" id="topDate">—</p>
     </div>
     <div class="headtools">
@@ -435,6 +437,9 @@
 
 <script>
 /* ═══════════ 설정 (여기만 고치면 됩니다) ═══════════ */
+var LOGO_DARK  = 'data:image/png;base64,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';
+var LOGO_LIGHT = 'data:image/png;base64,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';
+
 var CONFIG = {
   /* 비밀번호는 아래 SHA-256 값으로만 보관합니다. 앱 안 관리자 설정에서 바꾸는 것이 가장 쉽습니다. */
   pinCook : 'ed946f65d2c785d90e827c5ffd879ce3b49c68d4c88013074176a7e73bc58bcf', /* 2580 */
@@ -813,7 +818,7 @@ function renderPrint(){
       +(v.note?'<div class="p-note">'+esc(v.note)+'</div>':'')+'</div></div>';
   }
   document.getElementById('printSheet').innerHTML=
-    '<div class="p-head"><h1>이 주의 식단</h1><div class="sub">더한옥헤리티지 직원식당 · '
+    '<div class="p-head"><img class="p-logo" src="'+LOGO_DARK+'" alt="THE HANOK HERITAGE"><h1>이 주의 식단</h1><div class="sub">직원식당 · '
     +curMon.getFullYear()+'. '+(curMon.getMonth()+1)+'. '+curMon.getDate()+' ~ '+(e.getMonth()+1)+'. '+e.getDate()+'</div></div>'
     +'<div class="p-grid">'+cols+'</div><div class="p-foot">식단은 재료 사정에 따라 바뀔 수 있습니다.</div>';
 }
@@ -991,6 +996,7 @@ document.addEventListener('keydown',(e)=>{
 
 /* ═══ 시작 ═══ */
 (async function init(){
+  document.getElementById('hLogo').src=LOGO_LIGHT;
   document.getElementById('topDate').textContent=TODAY.getFullYear()+'년 '+kDate(TODAY);
   await detectDriver();
   const savedPins=await sget('haneok_pins');
